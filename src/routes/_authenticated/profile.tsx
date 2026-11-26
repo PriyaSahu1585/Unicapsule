@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 export const Route = createFileRoute('/_authenticated/profile')({
-  head: () => ({ meta: [{ title: 'My academic profile — AttendIQ' }, { name: 'description', content: 'Manage your college, subject and contact details.' }, { property: 'og:title', content: 'My academic profile — AttendIQ' }, { property: 'og:description', content: 'Manage your college, subject and contact details.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' }] }),
+  head: () => ({ meta: [{ title: 'My academic profile — UniCapsule' }, { name: 'description', content: 'Manage your college, subject and contact details.' }, { property: 'og:title', content: 'My academic profile — UniCapsule' }, { property: 'og:description', content: 'Manage your college, subject and contact details.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' }] }),
   component: ProfilePage,
 });
 const fields = [{ name: 'full_name', label: 'Full name', max: 100 }, { name: 'college_name', label: 'College name', max: 160 }, { name: 'department', label: 'Department', max: 100 }, { name: 'teaching_subject', label: 'Subject', max: 160 }, { name: 'phone', label: 'Phone', max: 30 }, { name: 'roll_no', label: 'Roll number', max: 50 }, { name: 'study_year', label: 'Year / semester', max: 30 }] as const;

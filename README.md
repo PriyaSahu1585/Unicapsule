@@ -1,4 +1,4 @@
-# AttendIQ
+# UniCapsule
 
 Smart attendance & engagement for administrators, teachers and students.
 

@@ -93,3 +93,113 @@ export function classesStillNeeded(attended: number, held: number, total: number
   const remaining = Math.max(0, total - held);
   return { need, remaining, reachable: need <= remaining };
 }
+
+/** Parses pasted roll numbers (comma, semicolon, whitespace, or newline separated) into normalized unique tokens. */
+export function parseRollNoBatch(raw: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of raw.split(/[\s,;]+/)) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      out.push(trimmed);
+    }
+  }
+  return out;
+}
+
+/** Matches parsed roll numbers against a student roster, reporting matched IDs and unknown tokens. */
+export function matchStudentsByRollNo<T extends { id: string; roll_no: string | null }>(
+  roster: T[],
+  rawRollNos: string,
+): { matched: T[]; unmatched: string[] } {
+  const tokens = parseRollNoBatch(rawRollNos);
+  const byRoll = new Map<string, T>();
+  for (const student of roster) {
+    const key = (student.roll_no ?? "").trim().toLowerCase();
+    if (key) byRoll.set(key, student);
+  }
+  const matched: T[] = [];
+  const unmatched: string[] = [];
+  for (const tok of tokens) {
+    const hit = byRoll.get(tok.toLowerCase());
+    if (hit) matched.push(hit);
+    else unmatched.push(tok);
+  }
+  return { matched, unmatched };
+}
+
+/** Updates attendance status in-memory for all roster students whose roll numbers match the input batch. */
+export function applyStatusToRollNos<T extends { status: AttendanceStatus }>(
+  rows: Record<string, T>,
+  students: Array<{ id: string; roll_no: string | null }>,
+  rawRollNos: string,
+  status: AttendanceStatus,
+): { nextRows: Record<string, T>; matchedCount: number; unmatched: string[] } {
+  const { matched, unmatched } = matchStudentsByRollNo(students, rawRollNos);
+  if (!matched.length) return { nextRows: rows, matchedCount: 0, unmatched };
+  const nextRows: Record<string, T> = { ...rows };
+  for (const s of matched) {
+    const current = nextRows[s.id];
+    if (current) nextRows[s.id] = { ...current, status };
+  }
+  return { nextRows, matchedCount: matched.length, unmatched };
+}
+
+/** Groups students into sorted categories by their study_year (putting unspecified last). */
+export function groupStudentsByStudyYear<T extends { study_year?: string | null }>(
+  students: T[],
+): Array<{ year: string; students: T[] }> {
+  const buckets = new Map<string, T[]>();
+  for (const s of students) {
+    const label = (s.study_year ?? "").trim() || "Unspecified Year";
+    const list = buckets.get(label) ?? [];
+    list.push(s);
+    buckets.set(label, list);
+  }
+  return Array.from(buckets.entries())
+    .sort(([a], [b]) => {
+      if (a === "Unspecified Year") return 1;
+      if (b === "Unspecified Year") return -1;
+      return a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
+    })
+    .map(([year, list]) => ({ year, students: list }));
+}
+
+/** Builds a wide attendance register matrix (one row per student, one column per session) for CSV export. */
+export function buildAttendanceRegisterRows(
+  students: Array<{ id: string; full_name: string; roll_no: string | null; email: string | null }>,
+  sessions: Array<{ id: string; title: string; session_date: string }>,
+  attendance: Array<{ session_id: string; student_id: string; status: string }>,
+): Record<string, string | number | null>[] {
+  const orderedSessions = [...sessions].sort((a, b) => a.session_date.localeCompare(b.session_date));
+  const lookup = new Map<string, string>();
+  for (const row of attendance) {
+    lookup.set(`${row.session_id}:${row.student_id}`, row.status);
+  }
+
+  return students.map((student) => {
+    const row: Record<string, string | number | null> = {
+      roll_no: student.roll_no || "—",
+      student_name: student.full_name || "—",
+      email: student.email || "",
+    };
+    const statuses: AttendanceStatus[] = [];
+    for (const sess of orderedSessions) {
+      const col = `${sess.session_date} (${sess.title.slice(0, 20)})`;
+      const st = lookup.get(`${sess.id}:${student.id}`);
+      if (st === "present" || st === "late" || st === "absent") {
+        statuses.push(st);
+        row[col] = st === "present" ? "P" : st === "late" ? "L" : "A";
+      } else {
+        row[col] = "—";
+      }
+    }
+    row["attended"] = statuses.filter((s) => s !== "absent").length;
+    row["held"] = statuses.length;
+    row["attendance_percent"] = attendancePercent(statuses);
+    return row;
+  });
+}

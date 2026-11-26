@@ -9,7 +9,7 @@ import { QueryError } from '@/components/QueryError';
 import { Button } from '@/components/ui/button';
 
 export const Route = createFileRoute('/_authenticated/admin/approvals')({
-  head: () => ({ meta: [{ title: 'Access approvals — AttendIQ' }, { name: 'description', content: 'Review teacher and administrator account requests.' }, { property: 'og:title', content: 'Access approvals — AttendIQ' }, { property: 'og:description', content: 'Review teacher and administrator account requests.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' }] }),
+  head: () => ({ meta: [{ title: 'Access approvals — UniCapsule' }, { name: 'description', content: 'Review teacher and administrator account requests.' }, { property: 'og:title', content: 'Access approvals — UniCapsule' }, { property: 'og:description', content: 'Review teacher and administrator account requests.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' }] }),
   component: Approvals,
 });
 

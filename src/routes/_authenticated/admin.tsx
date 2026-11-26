@@ -15,20 +15,28 @@ export const Route = createFileRoute("/_authenticated/admin")({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "Admin — AttendIQ" },
+      { title: "Admin — UniCapsule" },
       { name: "description", content: "Manage sessions, attendance and students." },
-      { property: "og:title", content: "Admin — AttendIQ" },
+      { property: "og:title", content: "Admin — UniCapsule" },
       { property: "og:description", content: "Manage sessions, attendance and students." },
     ],
   }),
   component: AdminLayout,
 });
 
-const nav = [
+const teacherNav = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { to: "/admin/subjects", label: "Subjects", icon: BookOpen },
   { to: "/admin/sessions", label: "Sessions & Attendance", icon: CalendarCheck },
   { to: "/admin/students", label: "Students", icon: Users },
+  { to: "/profile", label: "My profile", icon: UserRound },
+];
+
+const adminNav = [
+  { to: "/admin", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/admin/students", label: "Students", icon: Users },
+  { to: "/admin/approvals", label: "Access requests", icon: ShieldCheck },
+  { to: "/profile", label: "My profile", icon: UserRound },
 ];
 
 function AdminLayout() {
@@ -36,7 +44,10 @@ function AdminLayout() {
   if (loading) return <FullPageLoader />;
   if (error || (role !== "admin" && role !== 'teacher')) return <AccountUnavailable />;
   return (
-    <AppShell nav={[...nav, ...(role === 'admin' ? [{ to: '/admin/approvals', label: 'Access requests', icon: ShieldCheck }] : []), { to: '/profile', label: 'My profile', icon: UserRound }]} title={role === 'teacher' ? 'Teacher workspace' : 'Admin workspace'}>
+    <AppShell
+      nav={role === "teacher" ? teacherNav : adminNav}
+      title={role === "teacher" ? "Teacher workspace" : "Admin workspace"}
+    >
       <Outlet />
     </AppShell>
   );
